@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f101b">
+  <title>IMPERIO AUTÓNOMO 24/7</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100d0f;--panel:#1c171a;--red:#b51f2b;--red2:#7f111b;--gold:#e4bd69;--muted:#b9adb0}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#45131b 0,transparent 34%),var(--bg);color:#fff;font:16px system-ui, sans-serif}
+    header{padding:26px clamp(18px,5vw,56px);border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--gold)}.status{font-size:12px;color:#f4d9a0;border:1px solid #8d6a35;border-radius:30px;padding:7px 11px}
+    main{max-width:1100px;margin:auto;padding:34px 20px 60px}.eyebrow{color:var(--gold);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+    h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:10px 0}.lead{color:var(--muted);max-width:680px;line-height:1.6}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0}
+    .card{background:linear-gradient(145deg,#261d21,#171316);border:1px solid #ffffff18;border-radius:18px;padding:20px;min-height:150px}
+    .card h2{font-size:18px;margin:8px 0}.card p{font-size:14px;color:var(--muted);line-height:1.5}.symbol{font-size:25px}
+    button{background:var(--red);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}button:hover{background:#d02b38}
+    button.secondary{background:#33272b;border:1px solid #6c5057}.wide{display:flex;gap:10px;flex-wrap:wrap}
+    .section{margin-top:30px}.section h2{font-size:20px}.activity{background:#171316;border:1px solid #ffffff18;border-radius:14px;padding:16px;color:var(--muted);min-height:62px;line-height:1.5}
+    footer{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}
+    a{color:var(--gold)}
+  </style>
+</head>
+<body>
+<header><div class="brand">IMPERIO <span>AUTÓNOMO</span> 24/7</div><div class="status">● PANEL DE PRUEBA · ESPAÑOL</div></header>
+<main>
+  <div class="eyebrow">Centro de control</div>
+  <h1>Tu estudio de contenido,<br>en un solo lugar.</h1>
+  <p class="lead">Panel inicial de IMPERIO AUTÓNOMO. Aquí prepararemos el flujo de creación, revisión y publicación de contenido. Las conexiones externas todavía no están activadas.</p>
+  <div class="grid">
+    <section class="card"><div class="symbol">✍️</div><h2>Crear guion</h2><p>Prepara una idea y conviértela en un borrador para video.</p><button data-action="script">Preparar borrador</button></section>
+    <section class="card"><div class="symbol">🎬</div><h2>Videos</h2><p>Espacio reservado para organizar videos y archivos.</p><button class="secondary" data-action="videos">Ver espacio de videos</button></section>
+    <section class="card"><div class="symbol">📅</div><h2>Programación</h2><p>Planifica publicaciones. Nada se publica automáticamente en esta versión.</p><button class="secondary" data-action="schedule">Ver programación</button></section>
+    <section class="card"><div class="symbol">🔗</div><h2>Conexiones</h2><p>TikTok, Facebook y YouTube: pendientes de autorización oficial y configuración segura.</p><button class="secondary" data-action="connections">Revisar conexiones</button></section>
+  </div>
+  <section class="section"><h2>Actividad del panel</h2><div class="activity" id="activity" aria-live="polite">Sistema inicial listo. Esta es una demostración local; todavía no genera archivos de video ni se conecta a redes sociales.</div></section>
+  <section class="section"><h2>Próximo paso</h2><p class="lead">Añadir un servicio de servidor seguro para cuentas, tareas programadas y procesamiento de medios. Las claves de acceso se guardarán como variables privadas, nunca en el código.</p></section>
+  <footer>IMPERIO AUTÓNOMO es un proyecto independiente. No comparte código ni infraestructura con IMPERIO PÉREZ AI.</footer>
+</main>
+<script>
+  const activity=document.getElementById('activity');
+  const messages={
+    script:'Borrador de demostración: “Presentamos una nueva idea para tu comunidad”. El editor real y la generación de medios se implementarán en la siguiente etapa.',
+    videos:'Área de videos preparada en el diseño. La carga, almacenamiento y renderizado todavía no están conectados.',
+    schedule:'Programación en modo demostración. Se requerirá un servidor y aprobación explícita antes de publicar.',
+    connections:'Conexiones pendientes. No introduzcas contraseñas ni códigos aquí; la integración usará autorización oficial y secretos del servidor.'
+  };
+  document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>{activity.textContent=messages[button.dataset.action]}));
+</script>
+</body>
+</html>
