@@ -1,0 +1,12 @@
+{
+  "name": "imperio-autonomo-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API inicial independiente para IMPERIO AUTÓNOMO 27-7",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
