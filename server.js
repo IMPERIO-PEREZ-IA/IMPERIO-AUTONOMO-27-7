@@ -6,27 +6,32 @@ const r2Configured = Boolean(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_
 const r2 = r2Configured ? new S3Client({
   region: 'auto',
   endpoint: 'https://' + process.env.R2_ACCOUNT_ID + '.r2.cloudflarestorage.com',
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
-  }
+  credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY }
 }) : null;
 const send = (res, status, data) => {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
 };
+const readBody = (req, res, callback) => {
+  let body = '';
+  req.on('data', chunk => {
+    body += chunk;
+    if (body.length > 30000) { send(res,413,{error:'Solicitud demasiado grande'}); req.destroy(); }
+  });
+  req.on('end', () => {
+    try { callback(JSON.parse(body || '{}')); }
+    catch { send(res,400,{error:'JSON no válido.'}); }
+  });
+};
 const server = http.createServer(async (req,res) => {
   const origin = req.headers.origin;
-  if (origin && origin === allowedOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary','Origin');
-  }
+  if (origin && origin === allowedOrigin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary','Origin'); }
   res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/status')) {
-    return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.1.0',features:{scriptDrafts:true,cloudflareR2Configured:r2Configured,videoUpload:false,socialPublishing:false,backgroundAutomation:false},message:'API activa. El almacenamiento R2 requiere configurar las credenciales privadas y completar el flujo seguro de carga.'});
+    return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.2.0',features:{scriptDrafts:true,episodicSeriesPlanning:true,cloudflareR2Configured:r2Configured,videoUpload:false,videoRendering:false,socialPublishing:false,backgroundAutomation:false},message:'Planificación de series disponible. Renderizado de video y publicación aún no habilitados.'});
   }
   if (req.method === 'GET' && url.pathname === '/api/storage/status') {
     if (!r2Configured) return send(res,200,{ok:true,provider:'Cloudflare R2',configured:false,ready:false,message:'Faltan las variables privadas de configuración de R2 en el servidor.'});
@@ -38,26 +43,45 @@ const server = http.createServer(async (req,res) => {
       return send(res,503,{ok:false,provider:'Cloudflare R2',configured:true,ready:false,message:'No se pudo verificar el bucket. Revisa la configuración privada del servidor.'});
     }
   }
-  if (req.method === 'POST' && url.pathname === '/api/script') {
-    let body=''; req.on('data',chunk=>{body+=chunk;if(body.length>20000){send(res,413,{error:'Solicitud demasiado grande'});req.destroy();}});
-    req.on('end',()=>{
-      try {
-        const data=JSON.parse(body || '{}');
-        const topic=String(data.topic || '').trim().slice(0,300);
-        const tone=String(data.tone || 'Informativo').trim().slice(0,40);
-        if(!topic) return send(res,400,{error:'Escribe el tema del video.'});
-        const script={
-          title:topic,
-          tone,
-          opening:'Hoy vamos a hablar sobre '+topic+'.',
-          points:['Presenta el contexto de forma sencilla.','Explica tres ideas importantes con ejemplos.','Cierra con una recomendación o reflexión útil.'],
-          closing:'¿Qué opinas? Comparte tu comentario.',
-          disclaimer:'Borrador generado por reglas básicas; revisa los datos antes de publicarlo.'
-        };
-        return send(res,200,{ok:true,script});
-      } catch { return send(res,400,{error:'JSON no válido.'}); }
+  if (req.method === 'POST' && url.pathname === '/api/series-plan') {
+    return readBody(req,res,data => {
+      const premise = String(data.premise || '').trim().slice(0,1000);
+      const genre = String(data.genre || 'Aventura').trim().slice(0,40);
+      const format = String(data.format || 'Video con actores').trim().slice(0,50);
+      const totalMinutes = Number(data.totalMinutes);
+      const episodeCount = Number(data.episodeCount);
+      if (!premise) return send(res,400,{error:'Escribe la idea principal de la serie.'});
+      if (![20,25,30].includes(totalMinutes)) return send(res,400,{error:'La duración total debe ser 20, 25 o 30 minutos.'});
+      if (!Number.isInteger(episodeCount) || episodeCount < 1 || episodeCount > 10) return send(res,400,{error:'Elige entre 1 y 10 episodios.'});
+      const base = Math.floor(totalMinutes / episodeCount);
+      const remainder = totalMinutes % episodeCount;
+      const beats = [
+        ['Presentación','Presenta el mundo, los personajes y el problema central.','Cierra con una pregunta que invite a continuar.'],
+        ['Primer intento','Los personajes prueban una solución y descubren una dificultad.','Introduce una sorpresa o un malentendido.'],
+        ['Complicación','Una nueva información cambia lo que creían saber.','Deja una pista para el siguiente episodio.'],
+        ['Alianza','Los personajes colaboran y muestran sus diferencias.','Termina con una decisión importante.'],
+        ['Giro central','La historia revela una verdad inesperada.','Abre un nuevo objetivo para el grupo.'],
+        ['Reto mayor','El plan se pone a prueba con obstáculos ficticios.','Cierra en suspenso, sin violencia gráfica.'],
+        ['Consecuencias','Los personajes afrontan los resultados de sus decisiones.','Prepara el desenlace.'],
+        ['Plan final','El equipo organiza una solución y cada personaje aporta algo.','Un último imprevisto eleva la tensión.'],
+        ['Clímax','Se resuelve el conflicto principal mediante ingenio y cooperación.','Deja una emoción o pregunta final.'],
+        ['Cierre','Concluye los arcos de los personajes y deja opción a otra temporada.','Cierra la temporada.']
+      ];
+      const episodes = Array.from({length:episodeCount},(_,i)=>{
+        const beat=beats[i] || ['Nueva aventura','Desarrolla una consecuencia de la historia.','Deja un gancho para continuar.'];
+        return {episode:i+1,title:'Episodio '+(i+1)+': '+beat[0],minutes:base+(i<remainder?1:0),purpose:beat[1],scenes:['Escena 1 · Apertura y objetivo: '+premise,'Escena 2 · Desarrollo: '+beat[1],'Escena 3 · Cierre: '+beat[2]],scriptSections:['Descripción visual y ambiente','Narración y diálogos originales','Indicaciones de sonido y música con licencia','Transición y continuidad'],ending:beat[2]};
+      });
+      return send(res,200,{ok:true,plan:{title:'Plan de serie · '+premise.slice(0,90),premise,genre,format,totalMinutes,episodeCount,averageEpisodeMinutes:Number((totalMinutes/episodeCount).toFixed(1)),episodes,productionChecklist:['Biblia de serie: premisa, tono, público y personajes','Guion completo de cada episodio con diálogos originales','Storyboard y lista de escenas','Voces, música y efectos con derechos o licencias','Subtítulos, portada y formatos vertical/horizontal','Revisión de datos, derechos de imagen y música','Revisión humana antes de publicar'],disclaimer:'Este es un esquema inicial generado por plantillas, no un guion completo ni un video renderizado. Requiere desarrollo creativo, revisión y herramientas de producción.'}});
     });
-    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/api/script') {
+    return readBody(req,res,data => {
+      const topic=String(data.topic || '').trim().slice(0,300);
+      const tone=String(data.tone || 'Informativo').trim().slice(0,40);
+      if(!topic) return send(res,400,{error:'Escribe el tema del video.'});
+      const script={title:topic,tone,opening:'Hoy vamos a hablar sobre '+topic+'.',points:['Presenta el contexto de forma sencilla.','Explica tres ideas importantes con ejemplos.','Cierra con una recomendación o reflexión útil.'],closing:'¿Qué opinas? Comparte tu comentario.',disclaimer:'Borrador generado por reglas básicas; revisa los datos antes de publicarlo.'};
+      return send(res,200,{ok:true,script});
+    });
   }
   return send(res,404,{error:'Ruta no encontrada'});
 });
