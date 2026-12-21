@@ -8,6 +8,8 @@ const r2 = r2Configured ? new S3Client({
   endpoint: 'https://' + process.env.R2_ACCOUNT_ID + '.r2.cloudflarestorage.com',
   credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY }
 }) : null;
+const aiToken = process.env.HF_TOKEN || '';
+const aiModel = process.env.HF_MODEL || 'Qwen/Qwen3.8-27B:cheapest';
 const send = (res, status, data) => {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
@@ -23,6 +25,28 @@ const readBody = (req, res, callback) => {
     catch { send(res,400,{error:'JSON no válido.'}); }
   });
 };
+async function askCreativeModel({system,user,maxTokens=2400}) {
+  if (!aiToken) return {configured:false};
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90000);
+  try {
+    const response = await fetch('https://router.huggingface.co/v1/chat/completions', {
+      method:'POST',
+      headers:{'Authorization':'Bearer '+aiToken,'Content-Type':'application/json'},
+      body:JSON.stringify({model:aiModel,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:0.85,top_p:0.9,max_tokens:maxTokens}),
+      signal:controller.signal
+    });
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) {
+      const err = new Error(response.status===402 || response.status===429 ? 'El proveedor alcanzó un límite o requiere saldo. No se realizó ningún cargo desde este programa.' : 'El proveedor de IA no pudo completar la solicitud.');
+      err.status = response.status;
+      throw err;
+    }
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text !== 'string' || !text.trim()) throw new Error('El modelo no devolvió texto.');
+    return {configured:true,text:text.trim()};
+  } finally { clearTimeout(timeout); }
+}
 const server = http.createServer(async (req,res) => {
   const origin = req.headers.origin;
   if (origin && origin === allowedOrigin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary','Origin'); }
@@ -31,7 +55,34 @@ const server = http.createServer(async (req,res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/status')) {
-    return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.2.0',features:{scriptDrafts:true,episodicSeriesPlanning:true,cloudflareR2Configured:r2Configured,videoUpload:false,videoRendering:false,socialPublishing:false,backgroundAutomation:false},message:'Planificación de series disponible. Renderizado de video y publicación aún no habilitados.'});
+    return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.3.0',features:{scriptDrafts:true,episodicSeriesPlanning:true,creativeModelConfigured:Boolean(aiToken),cloudflareR2Configured:r2Configured,videoUpload:false,videoRendering:false,socialPublishing:false,backgroundAutomation:false},message:'Planificación disponible. El motor creativo requiere configuración privada del proveedor.'});
+  }
+  if (req.method === 'GET' && url.pathname === '/api/ai/status') {
+    return send(res,200,{ok:true,provider:'Hugging Face Inference Providers',configured:Boolean(aiToken),model:aiToken?aiModel:null,ready:Boolean(aiToken),message:aiToken?'Motor de texto configurado. El uso depende de la cuota y precio del proveedor.':'Motor de IA aún no conectado. No se necesita ni se acepta ninguna clave en el navegador.'});
+  }
+  if (req.method === 'POST' && url.pathname === '/api/creative') {
+    return readBody(req,res,async data => {
+      const premise=String(data.premise||'').trim().slice(0,1600);
+      const genre=String(data.genre||'Comedia').slice(0,60);
+      const format=String(data.format||'Caricatura 2D').slice(0,60);
+      const minutes=Number(data.minutes||3);
+      const episode=Number(data.episode||1);
+      const totalEpisodes=Number(data.totalEpisodes||1);
+      if(!premise) return send(res,400,{error:'Escribe una idea para la historia.'});
+      if(!Number.isFinite(minutes)||minutes<1||minutes>30||!Number.isInteger(episode)||!Number.isInteger(totalEpisodes)||episode<1||totalEpisodes<episode||totalEpisodes>10) return send(res,400,{error:'Revisa la duración y el número de episodio.'});
+      if(!aiToken) return send(res,503,{error:'El motor creativo todavía no está conectado. El plan por plantillas sigue disponible.'});
+      try {
+        const result=await askCreativeModel({
+          system:'Eres IMPERIO CREATIVO, guionista y editor de historias originales en español. Crea contenido novedoso, coherente, apto para público general y útil para producción audiovisual. No imites personajes protegidos ni reproduzcas obras existentes. Los conflictos y batallas deben ser claramente ficticios, no gráficos y sin instrucciones de daño real. Entrega estructura clara con título, logline, personajes, escenas numeradas, descripción visual, diálogos originales, narración, sonido y cierre/gancho. Ajusta la extensión a la duración solicitada; si no cabe, indica que es un primer borrador ampliable. No inventes hechos reales ni fuentes.',
+          user:'Desarrolla el episodio '+episode+' de '+totalEpisodes+'. Idea: '+premise+'. Género: '+genre+'. Formato visual: '+format+'. Duración objetivo de este episodio: '+minutes+' minutos. Mantén continuidad con una temporada y crea personajes originales. Incluye guion de producción detallado.',
+          maxTokens:3000
+        });
+        return send(res,200,{ok:true,provider:'Hugging Face Inference Providers',model:aiModel,script:result.text,disclaimer:'Guion generado por IA: requiere revisión editorial, comprobación de derechos y adaptación a la duración final.'});
+      } catch(error) {
+        console.error('Creative model error:',error.status||error.name||'Error');
+        return send(res,error.status===429||error.status===402?429:502,{error:error.message||'No se pudo generar el guion. Inténtalo más tarde.'});
+      }
+    });
   }
   if (req.method === 'GET' && url.pathname === '/api/storage/status') {
     if (!r2Configured) return send(res,200,{ok:true,provider:'Cloudflare R2',configured:false,ready:false,message:'Faltan las variables privadas de configuración de R2 en el servidor.'});
@@ -55,18 +106,7 @@ const server = http.createServer(async (req,res) => {
       if (!Number.isInteger(episodeCount) || episodeCount < 1 || episodeCount > 10) return send(res,400,{error:'Elige entre 1 y 10 episodios.'});
       const base = Math.floor(totalMinutes / episodeCount);
       const remainder = totalMinutes % episodeCount;
-      const beats = [
-        ['Presentación','Presenta el mundo, los personajes y el problema central.','Cierra con una pregunta que invite a continuar.'],
-        ['Primer intento','Los personajes prueban una solución y descubren una dificultad.','Introduce una sorpresa o un malentendido.'],
-        ['Complicación','Una nueva información cambia lo que creían saber.','Deja una pista para el siguiente episodio.'],
-        ['Alianza','Los personajes colaboran y muestran sus diferencias.','Termina con una decisión importante.'],
-        ['Giro central','La historia revela una verdad inesperada.','Abre un nuevo objetivo para el grupo.'],
-        ['Reto mayor','El plan se pone a prueba con obstáculos ficticios.','Cierra en suspenso, sin violencia gráfica.'],
-        ['Consecuencias','Los personajes afrontan los resultados de sus decisiones.','Prepara el desenlace.'],
-        ['Plan final','El equipo organiza una solución y cada personaje aporta algo.','Un último imprevisto eleva la tensión.'],
-        ['Clímax','Se resuelve el conflicto principal mediante ingenio y cooperación.','Deja una emoción o pregunta final.'],
-        ['Cierre','Concluye los arcos de los personajes y deja opción a otra temporada.','Cierra la temporada.']
-      ];
+      const beats = [['Presentación','Presenta el mundo, los personajes y el problema central.','Cierra con una pregunta que invite a continuar.'],['Primer intento','Los personajes prueban una solución y descubren una dificultad.','Introduce una sorpresa o un malentendido.'],['Complicación','Una nueva información cambia lo que creían saber.','Deja una pista para el siguiente episodio.'],['Alianza','Los personajes colaboran y muestran sus diferencias.','Termina con una decisión importante.'],['Giro central','La historia revela una verdad inesperada.','Abre un nuevo objetivo para el grupo.'],['Reto mayor','El plan se pone a prueba con obstáculos ficticios.','Cierra en suspenso, sin violencia gráfica.'],['Consecuencias','Los personajes afrontan los resultados de sus decisiones.','Prepara el desenlace.'],['Plan final','El equipo organiza una solución y cada personaje aporta algo.','Un último imprevisto eleva la tensión.'],['Clímax','Se resuelve el conflicto principal mediante ingenio y cooperación.','Deja una emoción o pregunta final.'],['Cierre','Concluye los arcos de los personajes y deja opción a otra temporada.','Cierra la temporada.']];
       const episodes = Array.from({length:episodeCount},(_,i)=>{
         const beat=beats[i] || ['Nueva aventura','Desarrolla una consecuencia de la historia.','Deja un gancho para continuar.'];
         return {episode:i+1,title:'Episodio '+(i+1)+': '+beat[0],minutes:base+(i<remainder?1:0),purpose:beat[1],scenes:['Escena 1 · Apertura y objetivo: '+premise,'Escena 2 · Desarrollo: '+beat[1],'Escena 3 · Cierre: '+beat[2]],scriptSections:['Descripción visual y ambiente','Narración y diálogos originales','Indicaciones de sonido y música con licencia','Transición y continuidad'],ending:beat[2]};
