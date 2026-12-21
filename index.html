@@ -12,6 +12,8 @@ main{max-width:1100px;margin:auto;padding:30px 18px 60px}.eyebrow{color:var(--go
 button,.linkbtn{display:inline-block;background:var(--red);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}button:hover,.linkbtn:hover{background:#d02b38}button.secondary{background:#33272b;border:1px solid #6c5057}.wide{display:flex;gap:10px;flex-wrap:wrap}
 .workspace{margin-top:24px;display:none}.workspace.open{display:block}.workspace h2{margin-top:0}.muted{color:var(--muted);font-size:14px;line-height:1.5}
 label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textarea,select{width:100%;background:#100d0f;color:#fff;border:1px solid #69545a;border-radius:9px;padding:12px;font:inherit}textarea{min-height:105px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.result{margin-top:14px;padding:14px;border-radius:10px;background:#100d0f;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}.section{margin-top:28px}.section h2{font-size:20px}footer{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}a{color:var(--gold)}
+
+.agentbox{border:1px solid #a33b46;background:linear-gradient(145deg,#30171d,#171316);border-radius:18px;padding:18px;margin:24px 0}.agentchat{height:220px;overflow:auto;background:#100d0f;border:1px solid #ffffff20;border-radius:10px;padding:12px;margin:12px 0}.bubble{padding:9px 11px;border-radius:10px;margin:8px 0;max-width:90%;white-space:pre-wrap}.bubble.agent{background:#302126}.bubble.user{background:#493039;margin-left:auto}.agentcontrols{display:grid;grid-template-columns:1fr auto;gap:8px}.taskrow{padding:10px;border-bottom:1px solid #ffffff18;font-size:14px}.tag{color:#f2d58e;font-size:12px}
 </style>
 </head>
 <body>
@@ -91,5 +93,28 @@ document.getElementById('save-plan').addEventListener('click',()=>{
 function renderPlans(){const el=document.getElementById('saved-plans');const plans=readStore('imperio_plans');el.textContent=plans.length?'PLANES GUARDADOS\n'+plans.map((p,i)=>(i+1)+'. '+p.date+' '+p.time+' · '+p.platform+' · '+p.title).join('\n'):'No hay planes guardados.';}
 renderPlans();
 document.getElementById('export-plans').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(readStore('imperio_plans'),null,2)],{type:'application/json'}));a.download='imperio-planes.json';a.click();URL.revokeObjectURL(a.href);});
+
+// Agente conversacional inicial: interpreta instrucciones frecuentes y organiza tareas locales.
+const agentTasksKey='imperio_agent_tasks';
+const getAgentTasks=()=>{try{return JSON.parse(localStorage.getItem(agentTasksKey)||'[]')}catch{return []}};
+const putAgentTasks=x=>localStorage.setItem(agentTasksKey,JSON.stringify(x));
+function agentSay(text,who='agent'){const chat=document.getElementById('agent-chat');const b=document.createElement('div');b.className='bubble '+who;b.textContent=text;chat.append(b);chat.scrollTop=chat.scrollHeight;}
+function renderAgentTasks(){const el=document.getElementById('agent-tasks'),tasks=getAgentTasks();el.textContent=tasks.length?'TAREAS GUARDADAS EN ESTE DISPOSITIVO\\n'+tasks.map((t,i)=>(i+1)+'. '+t.action+' · '+t.platform+' · '+(t.when||'Sin fecha')+' · '+t.status).join('\\n'):'Todavía no hay tareas.';}
+function handleAgentCommand(raw){const msg=raw.trim();if(!msg)return;agentSay(msg,'user');const lower=msg.toLowerCase();let tasks=getAgentTasks();
+ if(/\b(hola|buenos días|buenas tardes|buenas noches)\b/.test(lower)){agentSay('¡Hola! Puedo ayudarte a organizar guiones y planes de publicación. Dime el tema, la red y la fecha/hora.');return;}
+ if(/\b(estado|qué puedes hacer|que puedes hacer|ayuda)\b/.test(lower)){agentSay('Puedo convertir tus instrucciones en tareas y guardar un calendario local. Aún no puedo renderizar videos, conectarme a tus redes ni publicarlos; esas funciones requieren servicios y permisos oficiales.');return;}
+ const platform=(lower.includes('youtube')?'YouTube':lower.includes('facebook')?'Facebook':lower.includes('tiktok')?'TikTok':document.getElementById('agent-platform').value);
+ const wantsSchedule=/\b(programa|programar|publica|publicar|sube|subir|agenda|horario|hora)\b/.test(lower);
+ const dateMatch=msg.match(/\b(\d{4}-\d{2}-\d{2})\b/),timeMatch=msg.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+ const topic=msg.replace(/\b(programa|programar|publica|publicar|sube|subir|agenda|para|en|a las|el día|el dia|a)\b/gi,' ').replace(/\b(tiktok|facebook|youtube)\b/gi,' ').replace(/\b\d{4}-\d{2}-\d{2}\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g,' ').replace(/\s+/g,' ').trim();
+ const mode=document.getElementById('agent-mode').value;
+ if(wantsSchedule||topic.length>3){const task={action:(wantsSchedule?'Preparar publicación: ':'Preparar contenido: ')+(topic||'Video'),platform,when:dateMatch&&timeMatch?dateMatch[1]+' '+timeMatch[0]+' (hora local del dispositivo)':dateMatch?dateMatch[1]+' · falta hora':timeMatch?'Falta fecha · '+timeMatch[0]:'Sin fecha ni hora',status:mode==='manual'?'Pendiente de tu revisión':'Preparación autónoma · sin publicar'};tasks.unshift(task);putAgentTasks(tasks.slice(0,100));renderAgentTasks();
+ agentSay((mode==='manual'?'He creado un borrador de tarea para que lo revises. ':'He añadido la tarea a tu lista autónoma. ')+ 'Red: '+platform+'. '+task.when+'. '+(dateMatch&&timeMatch?'La fecha y hora quedaron anotadas, pero no se ejecutará ni publicará automáticamente todavía.':'Para fijar el horario, incluye fecha AAAA-MM-DD y hora HH:MM. ')+'La publicación real se activará cuando conectemos la API oficial y el programador permanente.');return;}
+ agentSay('No entendí del todo. Prueba: “Prepara un video sobre ciencia para YouTube el 2027-01-05 a las 17:30”.');}
+document.getElementById('agent-send').addEventListener('click',()=>{const i=document.getElementById('agent-message');handleAgentCommand(i.value);i.value='';});
+document.getElementById('agent-message').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('agent-send').click();});
+document.getElementById('agent-clear').addEventListener('click',()=>{document.getElementById('agent-chat').replaceChildren();agentSay('Conversación nueva. ¿Qué tarea quieres organizar?');});
+document.getElementById('agent-mic').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){agentSay('El dictado por voz no está disponible en este navegador. Puedes escribir tu instrucción.');return;}const rec=new SR();rec.lang='es-US';rec.onresult=e=>{document.getElementById('agent-message').value=e.results[0][0].transcript;document.getElementById('agent-send').click();};rec.onerror=()=>agentSay('No se pudo reconocer la voz. Intenta escribir la instrucción.');rec.start();});
+renderAgentTasks();
 </script>
 </body></html>
