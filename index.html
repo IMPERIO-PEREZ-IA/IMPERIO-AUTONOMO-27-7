@@ -39,7 +39,7 @@ label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textare
 <div><label for="series-format">Formato</label><select id="series-format"><option>Caricatura 2D</option><option>Animación 3D</option><option>Video con actores</option><option>Historieta narrada</option><option>Estilo documental</option></select></div>
 <div><label for="series-duration">Duración total</label><select id="series-duration"><option value="20">20 minutos</option><option value="25">25 minutos</option><option value="30">30 minutos</option></select></div>
 <div><label for="series-episodes">Número de episodios</label><select id="series-episodes"><option value="1">1 episodio</option><option value="2">2 episodios</option><option value="3">3 episodios</option><option value="4">4 episodios</option><option value="5">5 episodios</option><option value="6">6 episodios</option><option value="7">7 episodios</option><option value="8">8 episodios</option><option value="9">9 episodios</option><option value="10" selected>10 episodios</option></select></div></div>
-<div class="wide"><button id="series-create">Preparar estructura de episodios</button><button class="secondary" id="series-download" disabled>Descargar plan .txt</button></div><div id="series-output" class="result" hidden></div>
+<div class="wide"><button id="series-create">Preparar estructura de episodios</button><button class="secondary" id="series-download" disabled>Descargar plan .txt</button></div><div class="formrow"><div><label for="series-episode-pick">Episodio para desarrollar con IA</label><select id="series-episode-pick"><option value="1">Episodio 1</option></select></div><div style="align-self:end"><button id="series-ai-write" class="secondary" disabled>Escribir guion completo con IA</button></div></div><div id="series-ai-status" class="muted">Consultando motor creativo…</div><div id="series-output" class="result" hidden></div>
 <p class="muted">Incluye premisa, escenas, propósito, cierre y lista de producción. Es una estructura inicial: los guiones completos, voces, animación y renderizado se incorporarán en etapas posteriores. Batallas y enfrentamientos se tratan como ficción no gráfica; no se generan instrucciones para violencia real.</p></section>
 <section class="workspace" id="panel-script" aria-labelledby="title-script"><h2 id="title-script">✍️ Creador de guiones</h2><p class="muted">Escribe el tema. El navegador preparará un esquema básico que puedes editar.</p><label for="idea">¿De qué tratará el video?</label><input id="idea" placeholder="Ej.: consejos para estudiar"><label for="tone">Estilo</label><select id="tone"><option>Informativo</option><option>Motivador</option><option>Entretenido</option><option>Educativo</option></select><div class="wide"><button id="make-script">Preparar guion</button><button class="secondary" id="save-script" disabled>Guardar guion</button><button class="secondary" id="download-script" disabled>Descargar .txt</button></div><div id="script-result" class="result" hidden></div><div id="saved-scripts" class="result">No hay guiones guardados en este dispositivo.</div></section>
 
@@ -85,6 +85,44 @@ document.getElementById('series-create').addEventListener('click',async()=>{
   document.getElementById('series-download').disabled=false;
  }catch(e){out.textContent='No se pudo conectar: '+e.message+'. Intenta otra vez.';}
 });
+
+let currentSeriesData=null;
+async function refreshCreativeStatus(){
+ const el=document.getElementById('series-ai-status');
+ try{const r=await fetch(API+'/api/ai/status');const d=await r.json();el.textContent=d.configured?'Motor creativo configurado. El uso puede estar sujeto a cuotas o cargos.':'Motor creativo aún no conectado. El plan por plantillas sigue disponible.';}
+ catch{el.textContent='No se pudo consultar el motor creativo.';}
+}
+refreshCreativeStatus();
+const episodePicker=document.getElementById('series-episode-pick');
+const originalSeriesCreate=document.getElementById('series-create');
+originalSeriesCreate.addEventListener('click',async()=>{
+ const premise=document.getElementById('series-premise').value.trim();
+ const out=document.getElementById('series-output');
+ if(!premise)return;
+ try{
+  const payload={premise,genre:document.getElementById('series-genre').value,format:document.getElementById('series-format').value,totalMinutes:Number(document.getElementById('series-duration').value),episodeCount:Number(document.getElementById('series-episodes').value)};
+  const r=await fetch(API+'/api/series-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Error al crear plan');
+  currentSeriesData={...payload,plan:d.plan};
+  episodePicker.replaceChildren();
+  d.plan.episodes.forEach(ep=>{const o=document.createElement('option');o.value=String(ep.episode);o.textContent='Episodio '+ep.episode+' · '+ep.minutes+' min';episodePicker.append(o);});
+  document.getElementById('series-ai-write').disabled=false;
+ });
+});
+document.getElementById('series-ai-write').addEventListener('click',async()=>{
+ if(!currentSeriesData)return;
+ const ep=Number(episodePicker.value),details=currentSeriesData.plan.episodes[ep-1];
+ const out=document.getElementById('series-output'),btn=document.getElementById('series-ai-write');
+ btn.disabled=true;out.hidden=false;out.textContent='La IA está preparando el episodio…';
+ try{
+  const r=await fetch(API+'/api/creative',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({premise:currentSeriesData.premise+' Objetivo: '+details.purpose,genre:currentSeriesData.genre,format:currentSeriesData.format,minutes:details.minutes,episode:ep,totalEpisodes:currentSeriesData.episodeCount})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Motor IA no disponible');
+  window.currentSeriesPlan=(window.currentSeriesPlan||'')+'\\n\\nGUION IA · EPISODIO '+ep+'\\n\\n'+d.script+'\\n'+d.disclaimer;
+  out.textContent=window.currentSeriesPlan;
+ }catch(e){out.textContent='El plan básico sigue disponible. Motor creativo: '+e.message;}
+ finally{btn.disabled=false;}
+});
+
 document.getElementById('series-download').addEventListener('click',()=>{
  if(!window.currentSeriesPlan)return;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([window.currentSeriesPlan],{type:'text/plain;charset=utf-8'}));a.download='imperio-plan-de-serie.txt';a.click();URL.revokeObjectURL(a.href);
