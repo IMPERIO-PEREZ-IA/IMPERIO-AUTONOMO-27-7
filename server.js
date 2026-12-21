@@ -57,6 +57,21 @@ const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/status')) {
     return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.3.0',features:{scriptDrafts:true,episodicSeriesPlanning:true,creativeModelConfigured:Boolean(aiToken),cloudflareR2Configured:r2Configured,videoUpload:false,videoRendering:false,socialPublishing:false,backgroundAutomation:false},message:'Planificación disponible. El motor creativo requiere configuración privada del proveedor.'});
   }
+  if (req.method === 'GET' && url.pathname === '/api/social/status') {
+    const configured = {
+      meta: Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET),
+      tiktok: Boolean(process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET),
+      youtube: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+      telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHANNEL_ID)
+    };
+    return send(res,200,{ok:true,platforms:[
+      {id:'instagram',name:'Instagram',provider:'Meta',appConfigured:configured.meta,accountConnected:false,readyToPublish:false,requirement:'Cuenta profesional (Creador o Empresa) y permisos de publicación aprobados.'},
+      {id:'facebook',name:'Facebook',provider:'Meta',appConfigured:configured.meta,accountConnected:false,readyToPublish:false,requirement:'Publicación mediante Páginas administradas; no perfiles personales.'},
+      {id:'tiktok',name:'TikTok',provider:'TikTok',appConfigured:configured.tiktok,accountConnected:false,readyToPublish:false,requirement:'Login Kit, Content Posting API, autorización video.publish y auditoría para publicación pública.'},
+      {id:'youtube',name:'YouTube',provider:'Google',appConfigured:configured.youtube,accountConnected:false,readyToPublish:false,requirement:'YouTube Data API y autorización OAuth 2.0.'},
+      {id:'telegram',name:'Telegram',provider:'Telegram Bot API',appConfigured:configured.telegram,accountConnected:false,readyToPublish:false,requirement:'Bot autorizado como administrador del canal de destino.'}
+    ],security:{credentialsStoredOnServerOnly:true,oauthTokenStorageImplemented:false,publishingImplemented:false},message:'Panel de estado inicial. Aún no se ha conectado ninguna cuenta ni está habilitada la publicación.'});
+  }
   if (req.method === 'GET' && url.pathname === '/api/ai/status') {
     return send(res,200,{ok:true,provider:'Hugging Face Inference Providers',configured:Boolean(aiToken),model:aiToken?aiModel:null,ready:Boolean(aiToken),message:aiToken?'Motor de texto configurado. El uso depende de la cuota y precio del proveedor.':'Motor de IA aún no conectado. No se necesita ni se acepta ninguna clave en el navegador.'});
   }
