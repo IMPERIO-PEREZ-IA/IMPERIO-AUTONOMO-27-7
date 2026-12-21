@@ -80,6 +80,9 @@ document.getElementById('series-create').addEventListener('click',async()=>{
   const response=await fetch(API+'/api/series-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({premise,genre:document.getElementById('series-genre').value,format:document.getElementById('series-format').value,totalMinutes:Number(document.getElementById('series-duration').value),episodeCount:Number(document.getElementById('series-episodes').value)})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo preparar el plan.');
   const p=data.plan;
+  currentSeriesData={premise,genre:document.getElementById('series-genre').value,format:document.getElementById('series-format').value,episodeCount:p.episodeCount,plan:p};
+  const picker=document.getElementById('series-episode-pick');picker.replaceChildren();p.episodes.forEach(ep=>{const option=document.createElement('option');option.value=String(ep.episode);option.textContent='Episodio '+ep.episode+' · '+ep.minutes+' min';picker.append(option);});
+  document.getElementById('series-ai-write').disabled=false;
   window.currentSeriesPlan='IMPERIO AUTÓNOMO · PLAN DE SERIE\\n'+p.title+'\\nGénero: '+p.genre+' · Formato: '+p.format+'\\nDuración total: '+p.totalMinutes+' minutos · Episodios: '+p.episodeCount+'\\n\\n'+p.episodes.map(ep=>'EPISODIO '+ep.episode+' · '+ep.title+' ('+ep.minutes+' min)\\nObjetivo: '+ep.purpose+'\\n'+ep.scenes.join('\\n')+'\\nCierre: '+ep.ending).join('\\n\\n')+'\\n\\nLISTA DE PRODUCCIÓN\\n'+p.productionChecklist.map((x,i)=>(i+1)+'. '+x).join('\\n')+'\\n\\n'+p.disclaimer;
   out.textContent=window.currentSeriesPlan;
   document.getElementById('series-download').disabled=false;
@@ -94,21 +97,6 @@ async function refreshCreativeStatus(){
 }
 refreshCreativeStatus();
 const episodePicker=document.getElementById('series-episode-pick');
-const originalSeriesCreate=document.getElementById('series-create');
-originalSeriesCreate.addEventListener('click',async()=>{
- const premise=document.getElementById('series-premise').value.trim();
- const out=document.getElementById('series-output');
- if(!premise)return;
- try{
-  const payload={premise,genre:document.getElementById('series-genre').value,format:document.getElementById('series-format').value,totalMinutes:Number(document.getElementById('series-duration').value),episodeCount:Number(document.getElementById('series-episodes').value)};
-  const r=await fetch(API+'/api/series-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||'Error al crear plan');
-  currentSeriesData={...payload,plan:d.plan};
-  episodePicker.replaceChildren();
-  d.plan.episodes.forEach(ep=>{const o=document.createElement('option');o.value=String(ep.episode);o.textContent='Episodio '+ep.episode+' · '+ep.minutes+' min';episodePicker.append(o);});
-  document.getElementById('series-ai-write').disabled=false;
- });
-});
 document.getElementById('series-ai-write').addEventListener('click',async()=>{
  if(!currentSeriesData)return;
  const ep=Number(episodePicker.value),details=currentSeriesData.plan.episodes[ep-1];
@@ -117,7 +105,7 @@ document.getElementById('series-ai-write').addEventListener('click',async()=>{
  try{
   const r=await fetch(API+'/api/creative',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({premise:currentSeriesData.premise+' Objetivo: '+details.purpose,genre:currentSeriesData.genre,format:currentSeriesData.format,minutes:details.minutes,episode:ep,totalEpisodes:currentSeriesData.episodeCount})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Motor IA no disponible');
-  window.currentSeriesPlan=(window.currentSeriesPlan||'')+'\\n\\nGUION IA · EPISODIO '+ep+'\\n\\n'+d.script+'\\n'+d.disclaimer;
+  window.currentSeriesPlan=(window.currentSeriesPlan||'')+'\n\nGUION IA · EPISODIO '+ep+'\n\n'+d.script+'\n'+d.disclaimer;
   out.textContent=window.currentSeriesPlan;
  }catch(e){out.textContent='El plan básico sigue disponible. Motor creativo: '+e.message;}
  finally{btn.disabled=false;}
