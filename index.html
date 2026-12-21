@@ -26,11 +26,11 @@ label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textare
 <section class="card"><div class="symbol">🔗</div><h2>Conexiones</h2><p>Consulta los portales oficiales para futuras autorizaciones.</p><button class="secondary" data-open="connections">Ver conexiones</button></section>
 </div>
 
-<section class="workspace" id="panel-script" aria-labelledby="title-script"><h2 id="title-script">✍️ Creador de guiones</h2><p class="muted">Escribe el tema. El navegador preparará un esquema básico que puedes editar.</p><label for="idea">¿De qué tratará el video?</label><input id="idea" placeholder="Ej.: consejos para estudiar"><label for="tone">Estilo</label><select id="tone"><option>Informativo</option><option>Motivador</option><option>Entretenido</option><option>Educativo</option></select><button id="make-script">Preparar guion</button><div id="script-result" class="result" hidden></div></section>
+<section class="workspace" id="panel-script" aria-labelledby="title-script"><h2 id="title-script">✍️ Creador de guiones</h2><p class="muted">Escribe el tema. El navegador preparará un esquema básico que puedes editar.</p><label for="idea">¿De qué tratará el video?</label><input id="idea" placeholder="Ej.: consejos para estudiar"><label for="tone">Estilo</label><select id="tone"><option>Informativo</option><option>Motivador</option><option>Entretenido</option><option>Educativo</option></select><div class="wide"><button id="make-script">Preparar guion</button><button class="secondary" id="save-script" disabled>Guardar guion</button><button class="secondary" id="download-script" disabled>Descargar .txt</button></div><div id="script-result" class="result" hidden></div><div id="saved-scripts" class="result">No hay guiones guardados en este dispositivo.</div></section>
 
-<section class="workspace" id="panel-videos" aria-labelledby="title-videos"><h2 id="title-videos">🎬 Mis videos</h2><p class="muted">Selecciona videos desde tu teléfono o computadora. Los archivos no se suben a ningún servidor y esta selección se pierde al cerrar o recargar la página.</p><label for="video-files">Elegir archivos de video</label><input id="video-files" type="file" accept="video/*" multiple><div id="video-result" class="result" aria-live="polite">Todavía no has seleccionado archivos.</div></section>
+<section class="workspace" id="panel-videos" aria-labelledby="title-videos"><h2 id="title-videos">🎬 Mis videos</h2><p class="muted">Selecciona videos desde tu teléfono o computadora. Los archivos no se suben a ningún servidor y esta selección se pierde al cerrar o recargar la página.</p><label for="video-files">Elegir archivos de video</label><input id="video-files" type="file" accept="video/*" multiple><div id="video-result" class="result" aria-live="polite">Todavía no has seleccionado archivos.</div><div id="video-previews"></div></section>
 
-<section class="workspace" id="panel-schedule" aria-labelledby="title-schedule"><h2 id="title-schedule">📅 Planificador</h2><p class="muted">Guarda aquí una vista previa de tu plan. No programa ni publica contenido realmente.</p><div class="formrow"><div><label for="post-date">Fecha</label><input id="post-date" type="date"></div><div><label for="post-time">Hora</label><input id="post-time" type="time"></div></div><label for="post-platform">Plataforma</label><select id="post-platform"><option>TikTok</option><option>Facebook</option><option>YouTube</option></select><label for="post-title">Título o tema</label><input id="post-title" placeholder="Tema de la publicación"><button id="save-plan">Crear vista previa</button><div id="plan-result" class="result" hidden></div></section>
+<section class="workspace" id="panel-schedule" aria-labelledby="title-schedule"><h2 id="title-schedule">📅 Planificador</h2><p class="muted">Guarda aquí una vista previa de tu plan. No programa ni publica contenido realmente.</p><div class="formrow"><div><label for="post-date">Fecha</label><input id="post-date" type="date"></div><div><label for="post-time">Hora</label><input id="post-time" type="time"></div></div><label for="post-platform">Plataforma</label><select id="post-platform"><option>TikTok</option><option>Facebook</option><option>YouTube</option></select><label for="post-title">Título o tema</label><input id="post-title" placeholder="Tema de la publicación"><div class="wide"><button id="save-plan">Guardar plan en este dispositivo</button><button class="secondary" id="export-plans">Descargar planes .json</button></div><div id="plan-result" class="result" hidden></div><div id="saved-plans" class="result">No hay planes guardados.</div></section>
 
 <section class="workspace" id="panel-connections" aria-labelledby="title-connections"><h2 id="title-connections">🔗 Conexiones oficiales</h2><p class="muted">Las cuentas todavía no están conectadas a IMPERIO AUTÓNOMO. Estos enlaces abren los portales oficiales para desarrolladores; no introduzcas contraseñas ni códigos en este panel.</p><ul><li><a href="https://developers.tiktok.com/" target="_blank" rel="noopener noreferrer">TikTok for Developers</a></li><li><a href="https://developers.facebook.com/" target="_blank" rel="noopener noreferrer">Meta for Developers (Facebook)</a></li><li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console (YouTube API)</a></li></ul><p class="muted">Para activar integraciones hacen falta un servidor seguro, permisos oficiales y revisión de cada plataforma.</p></section>
 
@@ -39,6 +39,9 @@ label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textare
 </main>
 <script>
 const panels=[...document.querySelectorAll('.workspace')];
+const readStore=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
+const writeStore=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+let currentScript='';
 document.querySelectorAll('[data-open]').forEach(btn=>btn.addEventListener('click',()=>{
  const target=document.getElementById('panel-'+btn.dataset.open);
  panels.forEach(p=>p.classList.toggle('open',p===target));
@@ -52,6 +55,14 @@ document.getElementById('make-script').addEventListener('click',()=>{
  out.hidden=false;
  out.textContent='BORRADOR · '+tone.toUpperCase()+'\n\nTÍTULO: '+idea+'\n\nINICIO: Hoy hablaremos sobre '+idea+'.\n\nDESARROLLO: Explica tres puntos importantes sobre el tema, añade un ejemplo claro y comparte un dato útil.\n\nCIERRE: Resume la idea principal e invita a la audiencia a comentar.\n\nNota: borrador automático básico; revísalo antes de usarlo.';
 });
+document.getElementById('save-script').addEventListener('click',()=>{
+ if(!currentScript)return;const all=readStore('imperio_scripts');all.unshift({text:currentScript,createdAt:new Date().toISOString()});writeStore('imperio_scripts',all.slice(0,50));renderScripts();
+});
+document.getElementById('download-script').addEventListener('click',()=>{
+ if(!currentScript)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([currentScript],{type:'text/plain;charset=utf-8'}));a.download='guion-imperio.txt';a.click();URL.revokeObjectURL(a.href);
+});
+function renderScripts(){const el=document.getElementById('saved-scripts');const all=readStore('imperio_scripts');el.textContent=all.length?'GUIONES GUARDADOS EN ESTE DISPOSITIVO\\n'+all.map((x,i)=>(i+1)+'. '+new Date(x.createdAt).toLocaleString()+' — '+x.text.split('\\n')[2]).join('\\n'):'No hay guiones guardados en este dispositivo.';}
+renderScripts();
 document.getElementById('video-files').addEventListener('change',e=>{
  const files=[...e.target.files];const out=document.getElementById('video-result');
  out.textContent=files.length?files.map(f=>'• '+f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB)').join('\n'):'No se seleccionaron archivos.';
@@ -62,5 +73,9 @@ document.getElementById('save-plan').addEventListener('click',()=>{
  if(!date||!time||!title){out.textContent='Completa fecha, hora y tema para crear la vista previa.';return;}
  out.textContent='VISTA PREVIA DEL PLAN\nPlataforma: '+platform+'\nFecha: '+date+'\nHora: '+time+'\nTema: '+title+'\n\nEsto no se ha guardado en un servidor ni se publicará automáticamente.';
 });
+
+function renderPlans(){const el=document.getElementById('saved-plans');const plans=readStore('imperio_plans');el.textContent=plans.length?'PLANES GUARDADOS\\n'+plans.map((p,i)=>(i+1)+'. '+p.date+' '+p.time+' · '+p.platform+' · '+p.title).join('\\n'):'No hay planes guardados.';}
+renderPlans();
+document.getElementById('export-plans').addEventListener('click',()=>{const data=JSON.stringify(readStore('imperio_plans'),null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='imperio-planes.json';a.click();URL.revokeObjectURL(a.href);});
 </script>
 </body></html>
