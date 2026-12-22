@@ -98,16 +98,16 @@ input,textarea,select{background:#0a101c;border-color:#3e617b}
 <section class="workspace" id="panel-schedule" aria-labelledby="title-schedule"><h2 id="title-schedule">📅 Planificador</h2><p class="muted">Organiza tus publicaciones. Los planes se guardan en este navegador; todavía no se envían a redes.</p><div class="formrow"><div><label for="post-date">Fecha</label><input id="post-date" type="date"></div><div><label for="post-time">Hora</label><input id="post-time" type="time"></div></div><label for="post-platform">Plataforma</label><select id="post-platform"><option>TikTok</option><option>Facebook</option><option>YouTube</option></select><label for="post-title">Título o tema</label><input id="post-title" placeholder="Tema de la publicación"><div class="wide"><button id="save-plan">Guardar plan en este dispositivo</button><button class="secondary" id="export-plans">Descargar planes .json</button></div><div id="plan-result" class="result" hidden></div><div id="saved-plans" class="result">No hay planes guardados.</div></section>
 
 <section class="workspace" id="panel-connections" aria-labelledby="title-connections">
-<h2 id="title-connections">🔗 Centro de conexiones sociales</h2>
-<p class="muted">Aquí verás el estado de cada integración. No escribas correos, contraseñas, códigos ni tokens en esta página. La conexión final se hará mediante autorización oficial y con ayuda de una persona adulta responsable.</p>
+<h2 id="title-connections">🌐 Centro de cuentas y publicaciones</h2>
+<p class="muted">Agrega la referencia pública de cada cuenta (nombre de usuario, identificador o enlace de página/canal). IMPERIO guardará esa referencia en este dispositivo y te permitirá abrir el perfil para consultar sus publicaciones. Esto no conecta la cuenta ni guarda contraseñas.</p>
 <div id="social-status" class="result" aria-live="polite">Consultando estado de las integraciones…</div>
 <div class="social-grid">
-<div class="social-card"><h3>📘 Facebook</h3><p>Conecta una Página que administras mediante autorización oficial de Meta.</p><button class="secondary social-prepare" data-platform="facebook">Preparar conexión</button><p id="social-feedback-facebook" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.facebook.com/docs/pages-api/" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
-<div class="social-card"><h3>📸 Instagram</h3><p>Cuenta profesional de Creador o Empresa y permisos de publicación de Meta.</p><button class="secondary social-prepare" data-platform="instagram">Preparar conexión</button><p id="social-feedback-instagram" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.facebook.com/docs/instagram-platform/" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
-<div class="social-card"><h3>♪ TikTok</h3><p>Necesita Login Kit, Content Posting API y aprobación para publicar públicamente.</p><button class="secondary social-prepare" data-platform="tiktok">Preparar conexión</button><p id="social-feedback-tiktok" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.tiktok.com/doc/content-posting-api-get-started" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
-<div class="social-card"><h3>▶ YouTube</h3><p>Necesita YouTube Data API y autorización OAuth 2.0 para subir videos.</p><button class="secondary social-prepare" data-platform="youtube">Preparar conexión</button><p id="social-feedback-youtube" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.google.com/youtube/v3/guides/uploading_a_video" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
+<div class="social-card"><h3>📘 Facebook</h3><p>Agrega el nombre de usuario, identificador o enlace de tu Página/perfil público.</p><label for="social-account-facebook">Cuenta o enlace</label><input id="social-account-facebook" autocomplete="off" placeholder="Nombre de página o enlace"><button class="secondary social-save" data-platform="facebook">Guardar cuenta</button><button class="social-open" data-platform="facebook">Abrir publicaciones</button><p id="social-feedback-facebook" class="social-feedback" aria-live="polite">Cuenta todavía no agregada.</p><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Abrir Facebook</a></div>
+<div class="social-card"><h3>📸 Instagram</h3><p>Agrega el usuario público o enlace del perfil de Instagram.</p><label for="social-account-instagram">Cuenta o enlace</label><input id="social-account-instagram" autocomplete="off" placeholder="@usuario o enlace"><button class="secondary social-save" data-platform="instagram">Guardar cuenta</button><button class="social-open" data-platform="instagram">Abrir publicaciones</button><p id="social-feedback-instagram" class="social-feedback" aria-live="polite">Cuenta todavía no agregada.</p><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a></div>
+<div class="social-card"><h3>♪ TikTok</h3><p>Agrega el usuario público o enlace del perfil de TikTok.</p><label for="social-account-tiktok">Cuenta o enlace</label><input id="social-account-tiktok" autocomplete="off" placeholder="@usuario o enlace"><button class="secondary social-save" data-platform="tiktok">Guardar cuenta</button><button class="social-open" data-platform="tiktok">Abrir publicaciones</button><p id="social-feedback-tiktok" class="social-feedback" aria-live="polite">Cuenta todavía no agregada.</p><a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">Abrir TikTok</a></div>
+<div class="social-card"><h3>▶ YouTube</h3><p>Agrega el identificador @ del canal o el enlace público de YouTube.</p><label for="social-account-youtube">Canal o enlace</label><input id="social-account-youtube" autocomplete="off" placeholder="@canal o enlace"><button class="secondary social-save" data-platform="youtube">Guardar cuenta</button><button class="social-open" data-platform="youtube">Abrir publicaciones</button><p id="social-feedback-youtube" class="social-feedback" aria-live="polite">Cuenta todavía no agregada.</p><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Abrir YouTube</a></div>
 </div>
-<p class="muted">Los botones preparan y verifican cada integración. La autorización de cuentas y la publicación real se habilitarán cuando estén configuradas las aplicaciones oficiales, el flujo OAuth seguro y el almacenamiento privado de tokens. No introduzcas contraseñas, códigos ni tokens aquí.</p>
+<div class="result"><strong>Conexión oficial:</strong> el inicio de sesión autorizado y la lectura integrada de publicaciones requieren configurar OAuth y permisos de cada plataforma. Por ahora, el botón “Abrir publicaciones” abre el perfil/canal público en la red correspondiente.</div>
 </section>
 
 <section class="section"><h2>Estado del sistema</h2><div class="muted" id="system-status">Comprobando conexión con el servidor...</div></section>
@@ -142,6 +142,47 @@ async function refreshSocialStatus(){
  }catch(e){el.textContent='No se pudo consultar el estado: '+e.message;}
 }
 refreshSocialStatus();
+
+const socialAccountKey='imperioSocialAccountRefs';
+const readSocialAccounts=()=>{try{return JSON.parse(localStorage.getItem(socialAccountKey)||'{}')}catch{return {}}};
+const socialAccountUrls={
+ facebook:value=>/^https?:\\/\\//i.test(value)?value:'https://www.facebook.com/'+encodeURIComponent(value.replace(/^@/,'')),
+ instagram:value=>/^https?:\\/\\//i.test(value)?value:'https://www.instagram.com/'+encodeURIComponent(value.replace(/^@/,''))+'/',
+ tiktok:value=>/^https?:\\/\\//i.test(value)?value:'https://www.tiktok.com/@'+encodeURIComponent(value.replace(/^@/,'')),
+ youtube:value=>/^https?:\\/\\//i.test(value)?value:'https://www.youtube.com/'+(value.startsWith('@')?value:'@'+value)
+};
+function refreshSavedSocialAccounts(){
+ const saved=readSocialAccounts();
+ Object.keys(socialAccountUrls).forEach(platform=>{
+  const input=document.getElementById('social-account-'+platform);
+  const feedback=document.getElementById('social-feedback-'+platform);
+  if(saved[platform]&&input){input.value=saved[platform];feedback.textContent='Referencia guardada en este dispositivo. La cuenta no está conectada por OAuth.';}
+ });
+}
+refreshSavedSocialAccounts();
+document.querySelectorAll('.social-save').forEach(btn=>btn.addEventListener('click',()=>{
+ const platform=btn.dataset.platform;
+ const input=document.getElementById('social-account-'+platform);
+ const feedback=document.getElementById('social-feedback-'+platform);
+ const value=input.value.trim();
+ if(!value){feedback.textContent='Escribe un usuario, identificador o enlace público.';return;}
+ if(value.length>300){feedback.textContent='La referencia es demasiado larga.';return;}
+ const saved=readSocialAccounts();saved[platform]=value;
+ localStorage.setItem(socialAccountKey,JSON.stringify(saved));
+ feedback.textContent='Cuenta agregada a IMPERIO en este dispositivo. Aún no está conectada mediante autorización oficial.';
+}));
+document.querySelectorAll('.social-open').forEach(btn=>btn.addEventListener('click',()=>{
+ const platform=btn.dataset.platform;
+ const saved=readSocialAccounts();
+ const input=document.getElementById('social-account-'+platform);
+ const value=(saved[platform]||input.value||'').trim();
+ const feedback=document.getElementById('social-feedback-'+platform);
+ if(!value){feedback.textContent='Primero agrega y guarda la cuenta.';return;}
+ const url=socialAccountUrls[platform](value);
+ if(!/^https:\\/\\//i.test(url)){feedback.textContent='El enlace no parece válido.';return;}
+ window.open(url,'_blank','noopener,noreferrer');
+}));
+
 document.querySelectorAll('.social-prepare').forEach(btn=>btn.addEventListener('click',async()=>{
  const platform=btn.dataset.platform,feedback=document.getElementById('social-feedback-'+platform);
  btn.disabled=true;feedback.textContent='Comprobando configuración segura…';
