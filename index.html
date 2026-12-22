@@ -11,7 +11,7 @@ main{max-width:1100px;margin:auto;padding:30px 18px 60px}.eyebrow{color:var(--go
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin:26px 0}.card,.workspace{background:linear-gradient(145deg,#261d21,#171316);border:1px solid #ffffff20;border-radius:17px;padding:19px}.card{min-height:160px}.card h2{font-size:18px;margin:8px 0}.card p{font-size:14px;color:var(--muted);line-height:1.5}.symbol{font-size:25px}
 button,.linkbtn{display:inline-block;background:var(--red);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}button:hover,.linkbtn:hover{background:#d02b38}button.secondary{background:#33272b;border:1px solid #6c5057}.wide{display:flex;gap:10px;flex-wrap:wrap}
 .workspace{margin-top:24px;display:none}.workspace.open{display:block}.workspace h2{margin-top:0}.muted{color:var(--muted);font-size:14px;line-height:1.5}
-label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textarea,select{width:100%;background:#100d0f;color:#fff;border:1px solid #69545a;border-radius:9px;padding:12px;font:inherit}textarea{min-height:105px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.result{margin-top:14px;padding:14px;border-radius:10px;background:#100d0f;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}.section{margin-top:28px}.section h2{font-size:20px}.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}.social-card{background:#100d0f;border:1px solid #ffffff24;border-radius:12px;padding:14px}.social-card h3{margin:0 0 8px;color:var(--gold)}.social-card p{font-size:13px;line-height:1.5;color:var(--muted);min-height:58px}.social-card a{font-size:13px}\nfooter{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}a{color:var(--gold)}
+label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textarea,select{width:100%;background:#100d0f;color:#fff;border:1px solid #69545a;border-radius:9px;padding:12px;font:inherit}textarea{min-height:105px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.result{margin-top:14px;padding:14px;border-radius:10px;background:#100d0f;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}.section{margin-top:28px}.section h2{font-size:20px}.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}.social-card{background:#100d0f;border:1px solid #ffffff24;border-radius:12px;padding:14px}.social-card h3{margin:0 0 8px;color:var(--gold)}.social-card p{font-size:13px;line-height:1.5;color:var(--muted);min-height:58px}.social-card a{font-size:13px}.social-feedback{font-size:12px;min-height:34px;margin:9px 0;color:#f0dba9}.social-prepare{width:100%;margin:4px 0 0}\nfooter{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}a{color:var(--gold)}
 
 .agentbox{border:1px solid #a33b46;background:linear-gradient(145deg,#30171d,#171316);border-radius:18px;padding:18px;margin:24px 0}.agentchat{height:220px;overflow:auto;background:#100d0f;border:1px solid #ffffff20;border-radius:10px;padding:12px;margin:12px 0}.bubble{padding:9px 11px;border-radius:10px;margin:8px 0;max-width:90%;white-space:pre-wrap}.bubble.agent{background:#302126}.bubble.user{background:#493039;margin-left:auto}.agentcontrols{display:grid;grid-template-columns:1fr auto;gap:8px}.taskrow{padding:10px;border-bottom:1px solid #ffffff18;font-size:14px}.tag{color:#f2d58e;font-size:12px}
 </style>
@@ -52,13 +52,12 @@ label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textare
 <p class="muted">Aquí verás el estado de cada integración. No escribas correos, contraseñas, códigos ni tokens en esta página. La conexión final se hará mediante autorización oficial y con ayuda de una persona adulta responsable.</p>
 <div id="social-status" class="result" aria-live="polite">Consultando estado de las integraciones…</div>
 <div class="social-grid">
-<div class="social-card"><h3>Instagram</h3><p>Cuenta profesional de Creador o Empresa. Requiere permisos de publicación de Meta.</p><a href="https://developers.facebook.com/docs/instagram-platform/" target="_blank" rel="noopener noreferrer">Documentación oficial</a></div>
-<div class="social-card"><h3>Facebook</h3><p>La API publica en Páginas que administras; no publica en perfiles personales.</p><a href="https://developers.facebook.com/docs/pages-api/" target="_blank" rel="noopener noreferrer">Documentación oficial</a></div>
-<div class="social-card"><h3>TikTok</h3><p>Requiere Content Posting API, autorización de la cuenta y auditoría para publicaciones públicas.</p><a href="https://developers.tiktok.com/doc/content-posting-api-get-started" target="_blank" rel="noopener noreferrer">Documentación oficial</a></div>
-<div class="social-card"><h3>YouTube</h3><p>Requiere YouTube Data API y autorización OAuth 2.0 para subir videos.</p><a href="https://developers.google.com/youtube/v3/guides/uploading_a_video" target="_blank" rel="noopener noreferrer">Documentación oficial</a></div>
-<div class="social-card"><h3>Telegram</h3><p>Se conecta mediante un bot autorizado como administrador del canal de destino.</p><a href="https://core.telegram.org/bots/api" target="_blank" rel="noopener noreferrer">Documentación oficial</a></div>
+<div class="social-card"><h3>📘 Facebook</h3><p>Conecta una Página que administras mediante autorización oficial de Meta.</p><button class="secondary social-prepare" data-platform="facebook">Preparar conexión</button><p id="social-feedback-facebook" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.facebook.com/docs/pages-api/" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
+<div class="social-card"><h3>📸 Instagram</h3><p>Cuenta profesional de Creador o Empresa y permisos de publicación de Meta.</p><button class="secondary social-prepare" data-platform="instagram">Preparar conexión</button><p id="social-feedback-instagram" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.facebook.com/docs/instagram-platform/" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
+<div class="social-card"><h3>♪ TikTok</h3><p>Necesita Login Kit, Content Posting API y aprobación para publicar públicamente.</p><button class="secondary social-prepare" data-platform="tiktok">Preparar conexión</button><p id="social-feedback-tiktok" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.tiktok.com/doc/content-posting-api-get-started" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
+<div class="social-card"><h3>▶ YouTube</h3><p>Necesita YouTube Data API y autorización OAuth 2.0 para subir videos.</p><button class="secondary social-prepare" data-platform="youtube">Preparar conexión</button><p id="social-feedback-youtube" class="social-feedback" aria-live="polite">Estado: pendiente de configuración.</p><a href="https://developers.google.com/youtube/v3/guides/uploading_a_video" target="_blank" rel="noopener noreferrer">Portal oficial para desarrolladores</a></div>
 </div>
-<p class="muted">Estado actual: este panel y la comprobación del servidor están implementados. Todavía no hay OAuth, almacenamiento seguro de autorizaciones ni publicación real. No se marcará ninguna cuenta como conectada hasta probarla.</p>
+<p class="muted">Los botones preparan y verifican cada integración. La autorización de cuentas y la publicación real se habilitarán cuando estén configuradas las aplicaciones oficiales, el flujo OAuth seguro y el almacenamiento privado de tokens. No introduzcas contraseñas, códigos ni tokens aquí.</p>
 </section>
 
 <section class="section"><h2>Estado del sistema</h2><div class="muted" id="system-status">Comprobando conexión con el servidor...</div></section>
@@ -86,6 +85,20 @@ async function refreshSocialStatus(){
  }catch(e){el.textContent='No se pudo consultar el estado: '+e.message;}
 }
 refreshSocialStatus();
+document.querySelectorAll('.social-prepare').forEach(btn=>btn.addEventListener('click',async()=>{
+ const platform=btn.dataset.platform,feedback=document.getElementById('social-feedback-'+platform);
+ btn.disabled=true;feedback.textContent='Comprobando configuración segura…';
+ try{
+  const response=await fetch(API+'/api/social/status');const data=await response.json();
+  if(!response.ok)throw new Error('No se pudo consultar el servidor.');
+  const item=data.platforms.find(p=>p.id===platform);
+  if(!item)throw new Error('Plataforma no encontrada.');
+  feedback.textContent=item.appConfigured
+   ?'Aplicación detectada. Falta implementar y probar el inicio de sesión OAuth seguro antes de autorizar la cuenta.'
+   :'Todavía falta configurar la aplicación oficial en el servidor. Abre el portal oficial y registra la aplicación; no pegues secretos en esta página.';
+ }catch(error){feedback.textContent='No se pudo comprobar: '+error.message;}
+ finally{btn.disabled=false;}
+}));
 document.querySelectorAll('[data-open]').forEach(btn=>btn.addEventListener('click',()=>{
  const target=document.getElementById('panel-'+btn.dataset.open);
  panels.forEach(p=>p.classList.toggle('open',p===target));
