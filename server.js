@@ -1,4 +1,5 @@
 const http = require('node:http');
+const crypto = require('node:crypto');
 const { S3Client, HeadBucketCommand } = require('@aws-sdk/client-s3');
 const PORT = Number(process.env.PORT || 3000);
 const allowedOrigin = process.env.FRONTEND_ORIGIN || 'https://imperio-autonomo-27-7.onrender.com';
@@ -10,6 +11,33 @@ const r2 = r2Configured ? new S3Client({
 }) : null;
 const aiToken = process.env.HF_TOKEN || '';
 const aiModel = process.env.HF_MODEL || 'Qwen/Qwen3.8-27B:cheapest';
+
+const ownerEmail = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+const ownerPassword = process.env.OWNER_PASSWORD || '';
+const ownerSessionSecret = process.env.OWNER_SESSION_SECRET || '';
+const ownerAuthConfigured = Boolean(ownerEmail && ownerPassword.length >= 14 && ownerSessionSecret.length >= 32);
+const ownerLoginAttempts = new Map();
+const constantTimeEqual = (a,b) => {
+  const aa=Buffer.from(String(a)),bb=Buffer.from(String(b));
+  return aa.length===bb.length && crypto.timingSafeEqual(aa,bb);
+};
+const signOwnerSession = payload => {
+  const body=Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig=crypto.createHmac('sha256',ownerSessionSecret).update(body).digest('base64url');
+  return body+'.'+sig;
+};
+const verifyOwnerSession = req => {
+  if(!ownerAuthConfigured)return false;
+  const cookies=Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');return [x.slice(0,i),decodeURIComponent(x.slice(i+1))]}));
+  const token=cookies.imperio_owner_session||'';
+  const [body,sig]=token.split('.');
+  if(!body||!sig)return false;
+  const expected=crypto.createHmac('sha256',ownerSessionSecret).update(body).digest('base64url');
+  if(!constantTimeEqual(sig,expected))return false;
+  try{const payload=JSON.parse(Buffer.from(body,'base64url').toString());return payload.email===ownerEmail&&Number(payload.exp)>Date.now();}catch{return false;}
+};
+const ownerCookie=(value,maxAge)=>'imperio_owner_session='+encodeURIComponent(value)+'; HttpOnly; Secure; SameSite=None; Path=/; Max-Age='+maxAge;
+const requestIsSameSite=(req)=>req.headers.origin===allowedOrigin;
 const send = (res, status, data) => {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
@@ -49,11 +77,52 @@ async function askCreativeModel({system,user,maxTokens=2400}) {
 }
 const server = http.createServer(async (req,res) => {
   const origin = req.headers.origin;
-  if (origin && origin === allowedOrigin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary','Origin'); }
+  if (origin && origin === allowedOrigin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Access-Control-Allow-Credentials','true'); res.setHeader('Vary','Origin'); }
   res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+
   const url = new URL(req.url, 'http://localhost');
+  if(req.method==='GET' && url.pathname==='/api/owner/session'){
+    return send(res,200,{ok:true,authenticated:verifyOwnerSession(req),configured:ownerAuthConfigured});
+  }
+  if(req.method==='POST' && url.pathname==='/api/owner/login'){
+    if(!requestIsSameSite(req))return send(res,403,{error:'Origen no autorizado.'});
+    if(!ownerAuthConfigured)return send(res,503,{error:'El acceso privado aún no está configurado por el administrador del servidor.'});
+    const ip=req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown';
+    const now=Date.now(),record=ownerLoginAttempts.get(ip)||{count:0,reset:now+15*60*1000};
+    if(now>record.reset){record.count=0;record.reset=now+15*60*1000;}
+    if(record.count>=5)return send(res,429,{error:'Demasiados intentos. Espera 15 minutos.'});
+    return readBody(req,res,data=>{
+      const email=String(data.email||'').trim().toLowerCase(),password=String(data.password||'');
+      if(!constantTimeEqual(email,ownerEmail)||!constantTimeEqual(password,ownerPassword)){
+        record.count++;ownerLoginAttempts.set(ip,record);return send(res,401,{error:'Correo o contraseña incorrectos.'});
+      }
+      ownerLoginAttempts.delete(ip);
+      const token=signOwnerSession({email:ownerEmail,exp:Date.now()+8*60*60*1000});
+      res.setHeader('Set-Cookie',ownerCookie(token,8*60*60));
+      return send(res,200,{ok:true,authenticated:true});
+    });
+  }
+  if(req.method==='POST' && url.pathname==='/api/owner/logout'){
+    if(!requestIsSameSite(req))return send(res,403,{error:'Origen no autorizado.'});
+    res.setHeader('Set-Cookie',ownerCookie('',0));
+    return send(res,200,{ok:true});
+  }
+  if(req.method==='GET' && url.pathname==='/api/owner/social/status'){
+    if(!verifyOwnerSession(req))return send(res,401,{error:'Inicia sesión como propietario.'});
+    const configured={
+      meta:Boolean(process.env.META_APP_ID&&process.env.META_APP_SECRET),
+      tiktok:Boolean(process.env.TIKTOK_CLIENT_KEY&&process.env.TIKTOK_CLIENT_SECRET),
+      youtube:Boolean(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET)
+    };
+    return send(res,200,{ok:true,platforms:[
+      {id:'meta',name:'Facebook + Instagram',appConfigured:configured.meta,note:'Una app de Meta; permisos por producto.'},
+      {id:'tiktok',name:'TikTok',appConfigured:configured.tiktok,note:'App oficial y Content Posting API.'},
+      {id:'youtube',name:'YouTube',appConfigured:configured.youtube,note:'Proyecto Google Cloud y OAuth 2.0.'}
+    ],message:'Solo se verifica la presencia de variables privadas. OAuth, tokens y publicación no están implementados.'});
+  }
+
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/status')) {
     return send(res,200,{ok:true,service:'IMPERIO AUTÓNOMO 27-7 API',version:'1.3.0',features:{scriptDrafts:true,episodicSeriesPlanning:true,creativeModelConfigured:Boolean(aiToken),cloudflareR2Configured:r2Configured,videoUpload:false,videoRendering:false,socialPublishing:false,backgroundAutomation:false},message:'Planificación disponible. El motor creativo requiere configuración privada del proveedor.'});
   }
