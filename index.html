@@ -11,7 +11,7 @@ main{max-width:1100px;margin:auto;padding:30px 18px 60px}.eyebrow{color:var(--go
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin:26px 0}.card,.workspace{background:linear-gradient(145deg,#261d21,#171316);border:1px solid #ffffff20;border-radius:17px;padding:19px}.card{min-height:160px}.card h2{font-size:18px;margin:8px 0}.card p{font-size:14px;color:var(--muted);line-height:1.5}.symbol{font-size:25px}
 button,.linkbtn{display:inline-block;background:var(--red);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}button:hover,.linkbtn:hover{background:#d02b38}button.secondary{background:#33272b;border:1px solid #6c5057}.wide{display:flex;gap:10px;flex-wrap:wrap}
 .workspace{margin-top:24px;display:none}.workspace.open{display:block}.workspace h2{margin-top:0}.muted{color:var(--muted);font-size:14px;line-height:1.5}
-label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textarea,select{width:100%;background:#100d0f;color:#fff;border:1px solid #69545a;border-radius:9px;padding:12px;font:inherit}textarea{min-height:105px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.result{margin-top:14px;padding:14px;border-radius:10px;background:#100d0f;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}.section{margin-top:28px}.section h2{font-size:20px}.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}.social-card{background:#100d0f;border:1px solid #ffffff24;border-radius:12px;padding:14px}.social-card h3{margin:0 0 8px;color:var(--gold)}.social-card p{font-size:13px;line-height:1.5;color:var(--muted);min-height:58px}.social-card a{font-size:13px}.social-feedback{font-size:12px;min-height:34px;margin:9px 0;color:#f0dba9}.social-prepare{width:100%;margin:4px 0 0}\nfooter{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}a{color:var(--gold)}
+label{display:block;margin:13px 0 6px;color:#f0dba9;font-size:14px}input,textarea,select{width:100%;background:#100d0f;color:#fff;border:1px solid #69545a;border-radius:9px;padding:12px;font:inherit}textarea{min-height:105px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.result{margin-top:14px;padding:14px;border-radius:10px;background:#100d0f;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}.section{margin-top:28px}.section h2{font-size:20px}.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}.social-card{background:#100d0f;border:1px solid #ffffff24;border-radius:12px;padding:14px}.social-card h3{margin:0 0 8px;color:var(--gold)}.social-card p{font-size:13px;line-height:1.5;color:var(--muted);min-height:58px}.social-card a{font-size:13px}.social-feedback{font-size:12px;min-height:34px;margin:9px 0;color:#f0dba9}.social-prepare{width:100%;margin:4px 0 0}\n[hidden]{display:none!important}\nfooter{color:#82777b;font-size:12px;margin-top:34px;border-top:1px solid #ffffff18;padding-top:18px}a{color:var(--gold)}
 
 .agentbox{border:1px solid #a33b46;background:linear-gradient(145deg,#30171d,#171316);border-radius:18px;padding:18px;margin:24px 0}.agentchat{height:220px;overflow:auto;background:#100d0f;border:1px solid #ffffff20;border-radius:10px;padding:12px;margin:12px 0}.bubble{padding:9px 11px;border-radius:10px;margin:8px 0;max-width:90%;white-space:pre-wrap}.bubble.agent{background:#302126}.bubble.user{background:#493039;margin-left:auto}.agentcontrols{display:grid;grid-template-columns:1fr auto;gap:8px}.taskrow{padding:10px;border-bottom:1px solid #ffffff18;font-size:14px}.tag{color:#f2d58e;font-size:12px}
 
@@ -53,7 +53,7 @@ input,textarea,select{background:#0a101c;border-color:#3e617b}
 </style>
 </head>
 <body>
-<header><div class="brand">IMPERIO <span>AUTÓNOMO</span> 27-7</div><div class="status">● PANEL INTERACTIVO · ESPAÑOL</div></header>
+<header><div class="brand">IMPERIO <span>AUTÓNOMO</span> 27-7</div><div class="wide"><div class="status">● PANEL INTERACTIVO · ESPAÑOL</div><button class="secondary" id="owner-open">Acceso propietario</button></div></header>
 <main>
 
 <section class="command-deck" aria-label="Centro de mando tridimensional">
@@ -110,11 +110,69 @@ input,textarea,select{background:#0a101c;border-color:#3e617b}
 <div class="result"><strong>Conexión oficial:</strong> el inicio de sesión autorizado y la lectura integrada de publicaciones requieren configurar OAuth y permisos de cada plataforma. Por ahora, el botón “Abrir publicaciones” abre el perfil/canal público en la red correspondiente.</div>
 </section>
 
+<section class="workspace" id="panel-owner" aria-labelledby="title-owner">
+<h2 id="title-owner">🔐 Configuración de desarrolladores</h2>
+<p class="muted">Área privada del propietario. Las claves de Meta, TikTok y Google nunca se escriben aquí ni se guardan en el navegador: se configuran como variables privadas en el servidor.</p>
+<div id="owner-login-box">
+ <label for="owner-email">Correo del propietario</label><input id="owner-email" type="email" autocomplete="username" placeholder="Correo autorizado">
+ <label for="owner-password">Contraseña del propietario</label><input id="owner-password" type="password" autocomplete="current-password" placeholder="Contraseña">
+ <div class="wide" style="margin-top:12px"><button id="owner-login">Entrar al panel privado</button></div>
+ <p class="muted" id="owner-login-feedback" aria-live="polite">El acceso solo funcionará después de configurar las credenciales privadas en Render.</p>
+</div>
+<div id="owner-private" hidden>
+ <div class="wide"><span class="status">Sesión privada activa</span><button class="secondary" id="owner-logout">Cerrar sesión</button></div>
+ <h3>Estado de las aplicaciones</h3><div id="owner-social-status" class="result" aria-live="polite">Consultando configuración…</div>
+ <p class="muted">Meta administra las integraciones de Facebook e Instagram desde una misma aplicación, con productos y permisos específicos. TikTok y YouTube requieren sus propias aplicaciones y autorizaciones oficiales.</p>
+ <div class="social-grid">
+  <div class="social-card"><h3>Facebook + Instagram</h3><p>Variables privadas: META_APP_ID y META_APP_SECRET.</p><a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Portal oficial de Meta</a></div>
+  <div class="social-card"><h3>TikTok</h3><p>Variables privadas: TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET.</p><a href="https://developers.tiktok.com/" target="_blank" rel="noopener noreferrer">Portal oficial de TikTok</a></div>
+  <div class="social-card"><h3>YouTube</h3><p>Variables privadas: GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET.</p><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a></div>
+ </div>
+ <p class="muted">Este panel informa si las variables existen. El inicio de sesión OAuth, el almacenamiento de tokens y la publicación todavía deben implementarse y probarse antes de conectar o publicar cuentas.</p>
+</div>
+</section>
 <section class="section"><h2>Estado del sistema</h2><div class="muted" id="system-status">Comprobando conexión con el servidor...</div></section>
 <footer>IMPERIO AUTÓNOMO 27-7 es un proyecto independiente. No comparte código ni infraestructura con IMPERIO PÉREZ AI.</footer>
 </main>
 <script>
+
 const API='https://imperio-autonomo-27-7-api.onrender.com';
+const ownerPanel=document.getElementById('panel-owner');
+document.getElementById('owner-open').addEventListener('click',async()=>{
+ panels.forEach(p=>p.classList.toggle('open',p===ownerPanel));
+ ownerPanel.scrollIntoView({behavior:'smooth',block:'start'});
+ await refreshOwnerSession();
+});
+async function refreshOwnerSession(){
+ const loginBox=document.getElementById('owner-login-box'),privateBox=document.getElementById('owner-private');
+ try{
+  const r=await fetch(API+'/api/owner/session',{credentials:'include'});
+  const d=await r.json();
+  loginBox.hidden=!!d.authenticated;privateBox.hidden=!d.authenticated;
+  if(d.authenticated)await refreshOwnerSocialStatus();
+ }catch{loginBox.hidden=false;privateBox.hidden=true;document.getElementById('owner-login-feedback').textContent='No se pudo comprobar la sesión privada.';}
+}
+async function refreshOwnerSocialStatus(){
+ const out=document.getElementById('owner-social-status');
+ try{const r=await fetch(API+'/api/owner/social/status',{credentials:'include'});const d=await r.json();if(!r.ok)throw new Error(d.error||'No autorizado');
+  out.textContent=d.platforms.map(p=>p.name+': '+(p.appConfigured?'Variables privadas detectadas':'Configuración pendiente')+' · '+p.note).join('\\n\\n')+'\\n\\n'+d.message;
+ }catch(e){out.textContent=e.message;}
+}
+document.getElementById('owner-login').addEventListener('click',async()=>{
+ const feedback=document.getElementById('owner-login-feedback'),btn=document.getElementById('owner-login');
+ btn.disabled=true;feedback.textContent='Verificando acceso…';
+ try{
+  const r=await fetch(API+'/api/owner/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('owner-email').value,password:document.getElementById('owner-password').value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'No se pudo iniciar sesión');
+  document.getElementById('owner-password').value='';feedback.textContent='Acceso autorizado.';await refreshOwnerSession();
+ }catch(e){feedback.textContent=e.message;}
+ finally{btn.disabled=false;}
+});
+document.getElementById('owner-password').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('owner-login').click();});
+document.getElementById('owner-logout').addEventListener('click',async()=>{
+ await fetch(API+'/api/owner/logout',{method:'POST',credentials:'include'});await refreshOwnerSession();
+});
+
 
 const systemTargets={brain:'agent',video:'panel-videos',robotics:'creative-news',editor:'panel-script',research:'creative-news',network:'panel-connections'};
 document.querySelectorAll('[data-system]').forEach(btn=>btn.addEventListener('click',()=>{
