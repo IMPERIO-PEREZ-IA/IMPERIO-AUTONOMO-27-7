@@ -24,32 +24,37 @@ jobs:
           HEALTH_URL: https://imperio-autonomo-27-7-api.onrender.com/health
         run: |
           node <<'NODE'
-          (async () => {\n          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 15000);
+          (async () => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
 
-          try {
-            const response = await fetch(process.env.HEALTH_URL, {
-              method: 'GET',
-              headers: { 'accept': 'application/json' },
-              signal: controller.signal
-            });
-            const body = await response.json().catch(() => ({}));
+            try {
+              const response = await fetch(process.env.HEALTH_URL, {
+                method: 'GET',
+                headers: { 'accept': 'application/json' },
+                signal: controller.signal
+              });
+              const body = await response.json().catch(() => ({}));
 
-            const result = {
-              checkedAt: new Date().toISOString(),
-              httpStatus: response.status,
-              ok: response.ok && body.ok === true,
-              service: body.service ?? null,
-              version: body.version ?? null,
-              backgroundAutomation: body.features?.backgroundAutomation ?? null
-            };
+              const result = {
+                checkedAt: new Date().toISOString(),
+                httpStatus: response.status,
+                ok: response.ok && body.ok === true,
+                service: body.service ?? null,
+                version: body.version ?? null,
+                backgroundAutomation: body.features?.backgroundAutomation ?? null
+              };
 
-            console.log(JSON.stringify(result, null, 2));
+              console.log(JSON.stringify(result, null, 2));
 
-            if (!result.ok) {
-              throw new Error('API health check failed or returned ok != true');
+              if (!result.ok) {
+                throw new Error('API health check failed or returned ok != true');
+              }
+            } finally {
+              clearTimeout(timeout);
             }
-          } finally {
-            clearTimeout(timeout);
-          }
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
           NODE
