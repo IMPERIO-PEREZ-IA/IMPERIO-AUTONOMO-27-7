@@ -99,35 +99,46 @@ function createBrainEngine({ store = new InMemoryTaskStore(), handlers = {}, clo
 
     async runNext() {
       if (running) throw new Error('El motor ya está ejecutando una tarea.');
-      const tasks = await store.list();
-      const task = tasks.find(item => item.state === 'queued');
-      if (!task) return null;
-
-      const handler = handlers[task.type];
-      if (typeof handler !== 'function') {
-        await store.update(task.id, { state: 'failed', error: 'No existe un manejador registrado para este tipo.' });
-        return store.get(task.id);
-      }
-
       running = true;
-      await store.update(task.id, { state: 'running', startedAt: clock().toISOString() });
       try {
-        const result = await handler(task.payload, { taskId: task.id, approval: task.approval });
-        await store.update(task.id, {
-          state: 'succeeded',
-          result: result ?? null,
-          finishedAt: clock().toISOString()
-        });
-      } catch (error) {
-        await store.update(task.id, {
-          state: 'failed',
-          error: String(error?.message || 'Error de ejecución').slice(0, 500),
-          finishedAt: clock().toISOString()
-        });
+        const tasks = await store.list();
+        const task = tasks.find(item => item.state === 'queued');
+        if (!task) return null;
+
+        if (!task.approval?.approved) {
+          await store.update(task.id, { state: 'failed', error: 'La tarea no tiene aprobación válida.' });
+          return store.get(task.id);
+        }
+        if (task.effect === 'external' && task.approval.externalActionApproved !== true) {
+          await store.update(task.id, { state: 'failed', error: 'Falta autorización explícita para la acción externa.' });
+          return store.get(task.id);
+        }
+
+        const handler = handlers[task.type];
+        if (typeof handler !== 'function') {
+          await store.update(task.id, { state: 'failed', error: 'No existe un manejador registrado para este tipo.' });
+          return store.get(task.id);
+        }
+
+        await store.update(task.id, { state: 'running', startedAt: clock().toISOString() });
+        try {
+          const result = await handler(task.payload, { taskId: task.id, approval: task.approval });
+          await store.update(task.id, {
+            state: 'succeeded',
+            result: result ?? null,
+            finishedAt: clock().toISOString()
+          });
+        } catch (error) {
+          await store.update(task.id, {
+            state: 'failed',
+            error: String(error?.message || 'Error de ejecución').slice(0, 500),
+            finishedAt: clock().toISOString()
+          });
+        }
+        return store.get(task.id);
       } finally {
         running = false;
       }
-      return store.get(task.id);
     },
 
     async getTask(id) {
