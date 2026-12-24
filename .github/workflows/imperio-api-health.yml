@@ -1,9 +1,14 @@
 name: IMPERIO AUTONOMO - API health monitor
 
 on:
+  # Validate changes from this PR branch without merging into main.
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+  # Scheduled runs only become active after this workflow is merged into
+  # the repository's default branch. Keep this disabled during branch testing.
   schedule:
-    # GitHub Actions uses UTC. Runs twice per hour.
     - cron: "*/30 * * * *"
 
 permissions:
