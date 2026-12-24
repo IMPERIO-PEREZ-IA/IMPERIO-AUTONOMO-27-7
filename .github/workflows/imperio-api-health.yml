@@ -1,0 +1,65 @@
+name: IMPERIO AUTONOMO - API health monitor
+
+on:
+  # Validate changes from this PR branch without merging into main.
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  # Scheduled runs only become active after this workflow is merged into
+  # the repository's default branch. Keep this disabled during branch testing.
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imperio-autonomo-api-health
+  cancel-in-progress: true
+
+jobs:
+  health-check:
+    name: Check production API health
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check API health endpoint
+        env:
+          HEALTH_URL: https://imperio-autonomo-27-7-api.onrender.com/health
+        run: |
+          node <<'NODE'
+          (async () => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+
+            try {
+              const response = await fetch(process.env.HEALTH_URL, {
+                method: 'GET',
+                headers: { 'accept': 'application/json' },
+                signal: controller.signal
+              });
+              const body = await response.json().catch(() => ({}));
+
+              const result = {
+                checkedAt: new Date().toISOString(),
+                httpStatus: response.status,
+                ok: response.ok && body.ok === true,
+                service: body.service ?? null,
+                version: body.version ?? null,
+                backgroundAutomation: body.features?.backgroundAutomation ?? null
+              };
+
+              console.log(JSON.stringify(result, null, 2));
+
+              if (!result.ok) {
+                throw new Error('API health check failed or returned ok != true');
+              }
+            } finally {
+              clearTimeout(timeout);
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
