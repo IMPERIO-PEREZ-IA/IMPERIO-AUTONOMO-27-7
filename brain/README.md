@@ -59,3 +59,8 @@ const result = await brain.runNext();
 - No publicar, enviar mensajes ni modificar sistemas externos sin autorización explícita por tarea.
 - No habilitar el scheduler ni la ejecución en segundo plano por defecto.
 - La implementación actual usa memoria del proceso: los trabajos se pierden al reiniciar. No es adecuada para producción ni para operación 24/7.
+
+
+## Adaptador PostgreSQL (preparado, no conectado)
+
+Consulta [POSTGRES-ADAPTER.md](./POSTGRES-ADAPTER.md) para el contrato del adaptador, el esquema aislado y los límites operativos. El adaptador requiere un pool PostgreSQL inyectado; no lee secretos ni abre conexiones por sí mismo. La migración SQL está preparada para revisión, pero no se ha ejecutado. Las pruebas del adaptador usan un pool simulado y se ejecutan mediante GitHub Actions en esta rama.
