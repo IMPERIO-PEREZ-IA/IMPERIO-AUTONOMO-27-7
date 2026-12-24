@@ -24,7 +24,7 @@ jobs:
           HEALTH_URL: https://imperio-autonomo-27-7-api.onrender.com/health
         run: |
           node <<'NODE'
-          const controller = new AbortController();
+          (async () => {\n          const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 15000);
 
           try {
